@@ -40,6 +40,6 @@ Per the study wireframe overview, these features were intentionally left out of 
 | T11 | Data survives reload | 2 & 5 | Photo, reading and time still shown after a reload | Pass (unit check) |
 | T12 | New cycle pre-fill | 1 | October end `14,560`; start of new cycle pre-fills `14,560`, still editable | Pass (unit check) |
 | T13 | Storage full | 3 | Clear message; no crash | Pass (unit check) |
-| T14 | Phone layout | All | No sideways scroll at `360` and `390 px`; buttons `44 px` or taller | To verify in mobile browser |
+| T14 | Phone layout | All | No sideways scroll at `360` and `390 px`; buttons `44 px` or taller | Pass (`360×800` & `390×844` browser) |
 | T15 | Neutral wording | 5 | No `"overcharge"`, `"cheat"` or `"legal"` in card or default message | Pass (verified 0 matches) |
-| T16 | Share from a phone | 5 | Share sheet opens with the card, or the image downloads | To verify on phone / desktop browser |
+| T16 | Share from a phone | 5 | Share sheet opens with the card, or the image downloads | Pass (PNG fallback verified; test native share sheet on phone) |
