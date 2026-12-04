@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PG Meter &amp; Bill Verifier</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #d5dce4;
+      --text: #111827;
+      --muted: #52606d;
+      --primary: #111827;
+      --primary-hover: #273244;
+      --subtle-bg: #f0f3f7;
+      --warn-bg: #fff8eb;
+      --warn-border: #d97706;
+      --warn-text: #92400e;
+      --ok-bg: #eefbf3;
+      --ok-border: #15803d;
+      --ok-text: #166534;
+      --err-bg: #fef2f2;
+      --err-border: #dc2626;
+      --err-text: #991b1b;
+      --radius: 10px;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .header-sub {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+    }
+
+    main {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    h2 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    input[readonly],
+    input:disabled {
+      background: var(--subtle-bg);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid rgba(17, 24, 39, 0.2);
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 16px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: var(--subtle-bg); }
+
+    .btn-header {
+      width: auto;
+      min-height: 44px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      background: rgba(255,255,255,0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+
+    .seg-row {
+      display: grid;
+      gap: 8px;
+    }
+    .seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .seg-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: 8px 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .seg-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .lock-note {
+      display: none;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--subtle-bg);
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    .lock-note.show { display: block; }
+
+    /* Key-value rows */
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--subtle-bg);
+      font-size: 0.9rem;
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv-label { color: var(--muted); }
+    .kv-val { font-weight: 700; text-align: right; }
+
+    .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 6px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+
+    .thumb-wrap {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .thumb {
+      width: 72px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--subtle-bg);
+      flex-shrink: 0;
+    }
+
+    .thumb-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Meter digit box */
+    .meter-box-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meter-input {
+      flex: 1;
+      font-size: 1.35rem !important;
+      font-weight: 700;
+      letter-spacing: 5px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .decimal-slot {
+      width: 46px;
+      min-height: 48px;
+      border: 2px dashed var(--err-border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--err-text);
+      background: var(--err-bg);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Alerts */
+    .alert {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin: 10px 0;
+      border: 1px solid transparent;
+    }
+    .alert.show { display: block; }
+    .alert-err {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+    .alert-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .alert-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    /* Photo picker */
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .photo-preview-box {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--subtle-bg);
+      display: none;
+    }
+    .photo-preview-box.show { display: block; }
+    .photo-preview-box img {
+      width: 100%;
+      max-height: 190px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #e5e7eb;
+      display: block;
+    }
+    .photo-ts {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Split rows */
+    .split-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .split-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--subtle-bg);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .custom-day-row {
+      display: grid;
+      grid-template-columns: 1fr 84px auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--subtle-bg);
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+
+    .custom-day-row input {
+      min-height: 44px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    /* Rate unknown comparison rows */
+    .comp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    /* Proof card */
+    .proof-box {
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 14px;
+      background: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .proof-photos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .proof-photo-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      background: var(--subtle-bg);
+    }
+
+    .proof-photo-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 5px;
+      display: block;
+      background: #e2e8f0;
+    }
+
+    .proof-photo-cap {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .proof-line {
+      padding: 8px 10px;
+      background: var(--subtle-bg);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-nav-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .top-nav-row .btn {
+      width: auto;
+      min-height: 44px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="header-title">PG Meter &amp; Bill Verifier</div>
+        <div class="header-sub">Local-first · Photos &amp; readings stay on your phone</div>
+      </div>
+      <button id="hdr-cycle-btn" type="button" class="btn btn-header" style="display:none;" onclick="startNewCycle()">New cycle</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- GLOBAL STORAGE ERROR -->
+    <div id="global-storage-error" class="alert alert-err"></div>
+
+    <!-- ======================================================== -->
+    <!-- SCREEN 1 · ROOM SETUP                                    -->
+    <!-- ======================================================== -->
+    <section id="screen-1" class="screen">
+      <div class="card">
+        <h1>Set up your room</h1>
+        <p class="sub">Set once per room. The rate locks when the start photo is saved.</p>
+
+        <div id="s1-error" class="alert alert-err"></div>
+
+        <div class="field">
+          <label for="s1-room-name">Room or PG name (optional)</label>
+          <input type="text" id="s1-room-name" placeholder="e.g. Room 204" />
+        </div>
+
+        <div class="field">
+          <label for="s1-rate">Rate per unit (&#8377;)</label>
+          <input type="number" id="s1-rate" min="0.5" step="any" placeholder="e.g. 9" oninput="onRateInputChange()" />
+          <div id="s1-rate-lock-note" class="lock-note">Rate is read-only once the start photo is saved.</div>
+        </div>
+
+        <div class="field">
+          <label>Quick pick</label>
+          <div class="seg-row seg-3">
+            <button type="button" class="seg-btn rate-pick" data-rate="8" onclick="pickRate(8)">&#8377;8</button>
+            <button type="button" class="seg-btn rate-pick" data-rate="9" onclick="pickRate(9)">&#8377;9</button>
+            <button type="button" class="seg-btn rate-pick" data-rate="10" onclick="pickRate(10)">&#8377;10</button>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="s1-rate-unknown" onchange="toggleRateUnknown()" />
+            <span>I don't know my rate yet</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label>Roommates sharing the meter</label>
+          <div class="seg-row seg-4">
+            <button type="button" class="seg-btn rm-pick" data-rm="1" onclick="pickRoommates(1)">1</button>
+            <button type="button" class="seg-btn rm-pick" data-rm="2" onclick="pickRoommates(2)">2</button>
+            <button type="button" class="seg-btn rm-pick" data-rm="3" onclick="pickRoommates(3)">3</button>
+            <button type="button" class="seg-btn rm-pick" data-rm="4" onclick="pickRoommates(4)">4+</button>
+          </div>
+          <div id="s1-rm-extra-wrap" style="display:none; margin-top:8px;">
+            <label for="s1-rm-exact">Exact number of roommates (4 or more)</label>
+            <input type="number" id="s1-rm-exact" min="4" max="20" value="4" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="s1-cycle-date">Billing cycle starts</label>
+          <input type="date" id="s1-cycle-date" />
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="handleSaveAndOpenStartCapture()">
+          Save and snap start meter
+        </button>
+      </div>
+
+      <!-- Start meter photo & reading capture (part of Screen 1 flow) -->
+      <div id="s1-start-capture-card" class="card" style="display:none;">
+        <h2>Start meter reading</h2>
+        <p class="sub">Snap the meter photo first, then enter the 5 black digits.</p>
+
+        <div id="s1-cap-error" class="alert alert-err"></div>
+
+        <div class="field">
+          <input id="s1-start-file" class="file-input-hidden" type="file" accept="image/*" capture="environment" onchange="handlePhotoSelected('start', this)" />
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('s1-start-file').click()">
+            Take start photo
+          </button>
+          <div id="s1-start-preview-box" class="photo-preview-box">
+            <img id="s1-start-preview-img" alt="Start meter photo" />
+            <div id="s1-start-preview-ts" class="photo-ts"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="s1-start-reading">Start meter reading, 5 digits</label>
+          <div class="meter-box-wrap">
+            <input id="s1-start-reading" class="meter-input" type="text" inputmode="numeric" placeholder="14210" />
+            <div class="decimal-slot" title="Ignore red decimal digit">.x</div>
+          </div>
+          <p class="hint">Align the black digits. Ignore the last red decimal digit.</p>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="saveStartMeter()">
+          Save start photo &amp; reading
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SCREEN 2 · ROOM DASHBOARD                                -->
+    <!-- ======================================================== -->
+    <section id="screen-2" class="screen">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <h1 id="s2-room-title" style="margin-bottom:0;">Room 204</h1>
+          <button type="button" class="btn btn-secondary" style="width:auto; min-height:44px; padding:6px 12px; font-size:0.82rem;" onclick="openRoomSetupEdit()">Room setup</button>
+        </div>
+
+        <div class="kv">
+          <span class="kv-label">Current cycle</span>
+          <span class="kv-val" id="s2-cycle-label">--</span>
+        </div>
+        <div class="kv">
+          <span class="kv-label">Rate</span>
+          <span class="kv-val" id="s2-rate-label">--</span>
+        </div>
+        <div class="kv">
+          <span class="kv-label">Roommates</span>
+          <span class="kv-val" id="s2-rm-label">--</span>
+        </div>
+        <div class="kv">
+          <span class="kv-label">Start reading</span>
+          <span class="kv-val" id="s2-start-reading">--</span>
+        </div>
+
+        <div id="s2-photo-badge" class="badge">Photo verified</div>
+
+        <div id="s2-thumb-wrap" class="thumb-wrap" style="display:none;">
+          <img id="s2-thumb-img" class="thumb" alt="Start meter thumbnail" />
+          <div id="s2-thumb-meta" class="thumb-meta"></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <button type="button" class="btn btn-primary" onclick="openEndCapture()">Add end reading</button>
+        <button id="s2-view-summary-btn" type="button" class="btn btn-secondary" style="display:none;" onclick="openSummary()">View current bill summary</button>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SCREEN 3 · METER CAPTURE (END METER READING)             -->
+    <!-- ======================================================== -->
+    <section id="screen-3" class="screen">
+      <div class="top-nav-row">
+        <button type="button" class="btn btn-secondary" onclick="showDashboard()">&larr; Back</button>
+      </div>
+
+      <div class="card">
+        <h1>End meter reading</h1>
+        <p class="sub">Photo first, then the five black digits. The red decimal digit is never entered.</p>
+
+        <div class="field">
+          <input id="s3-end-file" class="file-input-hidden" type="file" accept="image/*" capture="environment" onchange="handlePhotoSelected('end', this)" />
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('s3-end-file').click()">
+            Take photo
+          </button>
+          <div id="s3-end-preview-box" class="photo-preview-box">
+            <img id="s3-end-preview-img" alt="End meter photo" />
+            <div id="s3-end-preview-ts" class="photo-ts"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="s3-end-reading">Meter reading, 5 digits</label>
+          <div class="meter-box-wrap">
+            <input id="s3-end-reading" class="meter-input" type="text" inputmode="numeric" placeholder="14560" oninput="onEndReadingTyping()" />
+            <div class="decimal-slot" title="Ignore red decimal digit">.x</div>
+          </div>
+          <p class="hint">Align the black digits. Ignore the last red decimal digit.</p>
+        </div>
+
+        <div id="s3-error" class="alert alert-err"></div>
+
+        <button type="button" class="btn btn-primary" onclick="handleVerifyAndCalculate()">
+          Verify and calculate
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SCREEN 4 · BILL SUMMARY                                  -->
+    <!-- ======================================================== -->
+    <section id="screen-4" class="screen">
+      <div class="top-nav-row">
+        <button type="button" class="btn btn-secondary" onclick="showDashboard()">&larr; Dashboard</button>
+        <button type="button" class="btn btn-secondary" onclick="openEndCapture()">Edit end reading</button>
+      </div>
+
+      <div class="card">
+        <h1>Bill summary</h1>
+        <p class="sub">Units and fair total come from the meter photos. The gap is the owner's demand minus the fair total.</p>
+
+        <div class="kv">
+          <span class="kv-label">Units used (end minus start)</span>
+          <span class="kv-val" id="s4-units">--</span>
+        </div>
+        <div class="kv">
+          <span class="kv-label">Range</span>
+          <span class="kv-val" id="s4-range" style="font-weight:500; color:var(--muted);">--</span>
+        </div>
+        <div id="s4-fair-row" class="kv">
+          <span class="kv-label">Fair total</span>
+          <span class="kv-val" id="s4-fair-total">--</span>
+        </div>
+      </div>
+
+      <!-- Rate unknown comparison (M4, T9) -->
+      <div id="s4-unknown-card" class="card" style="display:none;">
+        <h2>If your rate is unknown (comparison only)</h2>
+        <div id="s4-unknown-rows"></div>
+        <p class="hint">Estimates for comparison only. This is not an official tariff.</p>
+      </div>
+
+      <!-- Owner's demand & Gap check (M2, T2, T3) -->
+      <div class="card">
+        <div class="field" style="margin-bottom:8px;">
+          <label for="s4-demand">Owner's demand (&#8377;)</label>
+          <input type="number" id="s4-demand" min="0" step="any" placeholder="e.g. 3800" oninput="onDemandInput()" />
+        </div>
+        <div id="s4-gap-alert" class="alert"></div>
+      </div>
+
+      <!-- Roommate split (M3, T6, T7, T8) -->
+      <div class="card">
+        <h2>Split</h2>
+        <div class="seg-row seg-2">
+          <button type="button" id="s4-split-equal-btn" class="seg-btn active" onclick="setSplitMode('equal')">Equal</button>
+          <button type="button" id="s4-split-custom-btn" class="seg-btn" onclick="setSplitMode('custom')">Custom</button>
+        </div>
+        <div id="s4-split-body" class="split-list"></div>
+      </div>
+
+      <button type="button" class="btn btn-primary" onclick="openProofCard()">
+        Create proof card
+      </button>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SCREEN 5 · PROOF CARD                                    -->
+    <!-- ======================================================== -->
+    <section id="screen-5" class="screen">
+      <div class="top-nav-row">
+        <button type="button" class="btn btn-secondary" onclick="openSummary()">&larr; Back to summary</button>
+        <button type="button" class="btn btn-secondary" onclick="showDashboard()">Dashboard</button>
+      </div>
+
+      <div class="card">
+        <h1>Proof card</h1>
+        <p class="sub">One card with both photos, the maths and each share. The wording names no one and blames no one.</p>
+
+        <div class="proof-box">
+          <div id="s5-card-title" style="font-weight:700; font-size:0.98rem;">Room 204</div>
+
+          <div class="proof-photos">
+            <div class="proof-photo-card">
+              <img id="s5-start-img" alt="Start meter photo" />
+              <div id="s5-start-cap" class="proof-photo-cap">Start: --</div>
+            </div>
+            <div class="proof-photo-card">
+              <img id="s5-end-img" alt="End meter photo" />
+              <div id="s5-end-cap" class="proof-photo-cap">End: --</div>
+            </div>
+          </div>
+
+          <div id="s5-maths-line" class="proof-line">--</div>
+          <div id="s5-shares-line" class="proof-line" style="font-weight:500;">--</div>
+        </div>
+
+        <div class="field">
+          <label for="s5-message">Message</label>
+          <textarea id="s5-message"></textarea>
+        </div>
+
+        <div id="s5-share-status" class="alert alert-warn"></div>
+        <div id="s5-copy-status" class="alert alert-ok"></div>
+
+        <div class="stack">
+          <button type="button" class="btn btn-primary" onclick="shareProofCard()">Share</button>
+          <button type="button" class="btn btn-secondary" onclick="copyProofMessage()">Copy message</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'pg_electricity_mvp_v1';
+
+    let appState = loadState();
+    let pendingStartPhoto = null; // { dataUrl, timestamp }
+    let pendingEndPhoto = null;   // { dataUrl, timestamp }
+    let activeScreen = 'screen-1';
+
+    /* ============================================================
+       PERSISTENCE & STORAGE GUARD (T11, T13)
+       ============================================================ */
+    function defaultState() {
+      return {
+        roomName: 'Room 204',
+        rate: 9,
+        rateUnknown: false,
+        roommates: 3,
+        cycleStartDate: todayIso(),
+        lastEndReading: null,
+        startReading: null,
+        startPhoto: null,
+        startTimestamp: null,
+        endReading: null,
+        endPhoto: null,
+        endTimestamp: null,
+        ownerDemand: '',
+        splitMode: 'equal',
+        customDays: [30, 30, 30]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveState(nextState) {
+      hideAlert('global-storage-error');
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        appState = nextState;
+        return true;
+      } catch (e) {
+        showAlert(
+          'global-storage-error',
+          'Phone storage is full, so this change could not be saved. Try clearing browser storage or using a smaller photo.',
+          'alert-err'
+        );
+        return false;
+      }
+    }
+
+    /* ============================================================
+       PURE CALCULATION & VALIDATION HELPERS (T1 to T9, T15)
+       ============================================================ */
+    function parseCleanInt(raw) {
+      const cleaned = String(raw || '').replace(/,/g, '').trim();
+      if (!/^\d+$/.test(cleaned)) return null;
+      return { digits: cleaned, value: parseInt(cleaned, 10) };
+    }
+
+    function validateMeterReading(rawInput, startReadingValue, startDigitsLength) {
+      const rawStr = String(rawInput || '').replace(/,/g, '').trim();
+      if (!rawStr) {
+        return { ok: false, reason: 'empty', message: 'Enter the black digits from the meter.' };
+      }
+      if (rawStr.indexOf('.') !== -1) {
+        return {
+          ok: false,
+          reason: 'decimal',
+          message: 'Looks like you typed the red decimal digit. Enter only the black digits.'
+        };
+      }
+      const parsed = parseCleanInt(rawStr);
+      if (!parsed) {
+        return { ok: false, reason: 'invalid', message: 'Enter digits only (no letters or symbols).' };
+      }
+
+      const maxDigits = startDigitsLength ? Math.max(5, startDigitsLength) : 5;
+      if (parsed.digits.length > maxDigits) {
+        return {
+          ok: false,
+          reason: 'decimal',
+          message: 'Looks like you typed the red decimal digit. Enter only the black digits.'
+        };
+      }
+
+      if (startReadingValue !== null && startReadingValue !== undefined && parsed.value < startReadingValue) {
+        return {
+          ok: false,
+          reason: 'lower',
+          message: 'Reading cannot be lower than the start reading (' + formatNumber(startReadingValue) + '). Check the digits.'
+        };
+      }
+
+      return { ok: true, digits: parsed.digits, value: parsed.value };
+    }
+
+    function calculateUnitsAndFairTotal(startReading, endReading, ratePerUnit) {
+      const units = endReading - startReading;
+      const fairPaise = Math.round(units * ratePerUnit * 100);
+      return {
+        units,
+        fairPaise,
+        fairRupees: fairPaise / 100
+      };
+    }
+
+    function calculateGap(demandRupees, fairPaise) {
+      const demandPaise = Math.round(Number(demandRupees) * 100);
+      const gapPaise = demandPaise - fairPaise;
+      if (gapPaise > 0) {
+        return {
+          flagged: true,
+          gapPaise,
+          text: '[!] Gap: +' + formatRupeesFromPaise(gapPaise) + ' unexplained'
+        };
+      }
+      return {
+        flagged: false,
+        gapPaise,
+        text: 'No gap: the demand is within the fair total.'
+      };
+    }
+
+    function calculateEqualSplitPaise(totalPaise, count) {
+      const n = Math.max(1, parseInt(count, 10) || 1);
+      const base = Math.floor(totalPaise / n);
+      const remainder = totalPaise - (base * n);
+      const shares = [];
+      for (let i = 0; i < n; i++) {
+        shares.push(i === 0 ? base + remainder : base);
+      }
+      return shares;
+    }
+
+    function calculateCustomDaysSplitPaise(totalPaise, daysList) {
+      const cleanDays = daysList.map(d => Math.max(0, Number(d) || 0));
+      const totalDays = cleanDays.reduce((acc, d) => acc + d, 0);
+      if (totalDays <= 0) {
+        return calculateEqualSplitPaise(totalPaise, cleanDays.length);
+      }
+      const rawShares = cleanDays.map(d => Math.floor((totalPaise * d) / totalDays));
+      const allocated = rawShares.reduce((acc, s) => acc + s, 0);
+      const remainder = totalPaise - allocated;
+      if (remainder !== 0) {
+        const firstNonZeroIdx = cleanDays.findIndex(d => d > 0);
+        const targetIdx = firstNonZeroIdx >= 0 ? firstNonZeroIdx : 0;
+        rawShares[targetIdx] += remainder;
+      }
+      return rawShares;
+    }
+
+    function buildNeutralProofMessage(roomName, cycleMonth, units, rateLabel, totalText, shareSummary) {
+      return (
+        'Hi, I checked the ' + cycleMonth + ' electricity bill for ' + roomName +
+        ' against the meter photos (' + units + ' units ' + rateLabel + ' = ' + totalText +
+        '; ' + shareSummary + '). Could we check this together? Proof attached.'
+      );
+    }
+
+    /* ============================================================
+       NAVIGATION
+       ============================================================ */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      activeScreen = id;
+      const hdrBtn = document.getElementById('hdr-cycle-btn');
+      hdrBtn.style.display = (id === 'screen-2') ? 'inline-flex' : 'none';
+      window.scrollTo(0, 0);
+    }
+
+    /* ============================================================
+       SCREEN 1 · ROOM SETUP
+       ============================================================ */
+    function openRoomSetupEdit() {
+      if (!appState) {
+        appState = defaultState();
+      }
+      renderScreen1();
+      showScreen('screen-1');
+    }
+
+    function startNewCycle() {
+      if (!appState) {
+        openRoomSetupEdit();
+        return;
+      }
+      const prevEnd = appState.endReading !== null && appState.endReading !== undefined
+        ? appState.endReading
+        : appState.startReading;
+
+      const next = Object.assign({}, appState, {
+        cycleStartDate: todayIso(),
+        lastEndReading: prevEnd,
+        startReading: prevEnd,
+        startPhoto: null,
+        startTimestamp: null,
+        endReading: null,
+        endPhoto: null,
+        endTimestamp: null,
+        ownerDemand: ''
+      });
+      pendingStartPhoto = null;
+      pendingEndPhoto = null;
+      appState = next;
+      saveState(next);
+      renderScreen1();
+      showScreen('screen-1');
+    }
+
+    function renderScreen1() {
+      const s = appState || defaultState();
+      if (!appState) appState = s;
+
+      hideAlert('s1-error');
+      hideAlert('s1-cap-error');
+
+      document.getElementById('s1-room-name').value = s.roomName || 'Room 204';
+      document.getElementById('s1-cycle-date').value = s.cycleStartDate || todayIso();
+
+      const rateLocked = Boolean(s.startPhoto);
+      const rateInput = document.getElementById('s1-rate');
+      const unknownBox = document.getElementById('s1-rate-unknown');
+      unknownBox.checked = Boolean(s.rateUnknown);
+      rateInput.value = s.rateUnknown ? '' : (s.rate || 9);
+
+      rateInput.readOnly = rateLocked || s.rateUnknown;
+      rateInput.disabled = rateLocked || s.rateUnknown;
+      unknownBox.disabled = rateLocked;
+
+      document.querySelectorAll('.rate-pick').forEach(btn => {
+        const val = Number(btn.getAttribute('data-rate'));
+        btn.disabled = rateLocked || s.rateUnknown;
+        btn.classList.toggle('active', !s.rateUnknown && Number(rateInput.value) === val);
+      });
+
+      document.getElementById('s1-rate-lock-note').classList.toggle('show', rateLocked);
+
+      // Roommates
+      const rm = parseInt(s.roommates, 10) || 3;
+      setRoommateUI(rm);
+
+      // Start meter capture state
+      const capCard = document.getElementById('s1-start-capture-card');
+      if (s.startPhoto) {
+        capCard.style.display = 'block';
+        pendingStartPhoto = { dataUrl: s.startPhoto, timestamp: s.startTimestamp };
+        showPhotoPreview('start', pendingStartPhoto.dataUrl, pendingStartPhoto.timestamp);
+      } else if (s.lastEndReading !== null && s.lastEndReading !== undefined) {
+        capCard.style.display = 'block';
+        resetPhotoPreview('start');
+      } else {
+        capCard.style.display = 'none';
+        resetPhotoPreview('start');
+      }
+
+      const prefillVal = s.startReading !== null && s.startReading !== undefined
+        ? String(s.startReading)
+        : (s.lastEndReading !== null && s.lastEndReading !== undefined ? String(s.lastEndReading) : '');
+      document.getElementById('s1-start-reading').value = prefillVal;
+    }
+
+    function pickRate(val) {
+      if (appState && appState.startPhoto) return;
+      document.getElementById('s1-rate-unknown').checked = false;
+      const input = document.getElementById('s1-rate');
+      input.disabled = false;
+      input.readOnly = false;
+      input.value = val;
+      onRateInputChange();
+    }
+
+    function onRateInputChange() {
+      const val = Number(document.getElementById('s1-rate').value);
+      document.querySelectorAll('.rate-pick').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.getAttribute('data-rate')) === val);
+      });
+    }
+
+    function toggleRateUnknown() {
+      if (appState && appState.startPhoto) return;
+      const unknown = document.getElementById('s1-rate-unknown').checked;
+      const rateInput = document.getElementById('s1-rate');
+      rateInput.disabled = unknown;
+      rateInput.readOnly = unknown;
+      document.querySelectorAll('.rate-pick').forEach(btn => {
+        btn.disabled = unknown;
+        if (unknown) btn.classList.remove('active');
+      });
+      if (!unknown && !rateInput.value) {
+        rateInput.value = 9;
+        onRateInputChange();
+      }
+    }
+
+    function pickRoommates(n) {
+      setRoommateUI(n);
+    }
+
+    function setRoommateUI(count) {
+      const rm = Math.max(1, parseInt(count, 10) || 1);
+      document.querySelectorAll('.rm-pick').forEach(btn => {
+        const val = Number(btn.getAttribute('data-rm'));
+        btn.classList.toggle('active', rm >= 4 ? val === 4 : val === rm);
+      });
+      const extraWrap = document.getElementById('s1-rm-extra-wrap');
+      const extraInput = document.getElementById('s1-rm-exact');
+      if (rm >= 4) {
+        extraWrap.style.display = 'block';
+        extraInput.value = rm;
+      } else {
+        extraWrap.style.display = 'none';
+      }
+    }
+
+    function getSelectedRoommates() {
+      const activeBtn = document.querySelector('.rm-pick.active');
+      const base = activeBtn ? Number(activeBtn.getAttribute('data-rm')) : 3;
+      if (base >= 4) {
+        const exact = parseInt(document.getElementById('s1-rm-exact').value, 10);
+        return Math.max(4, isNaN(exact) ? 4 : exact);
+      }
+      return base;
+    }
+
+    function syncCustomDaysLength(rmCount, existingDays) {
+      const arr = [];
+      for (let i = 0; i < rmCount; i++) {
+        arr.push(existingDays && existingDays[i] !== undefined ? existingDays[i] : 30);
+      }
+      return arr;
+    }
+
+    function handleSaveAndOpenStartCapture() {
+      hideAlert('s1-error');
+      const roomName = document.getElementById('s1-room-name').value.trim() || 'Room 204';
+      const locked = Boolean(appState && appState.startPhoto);
+      const rateUnknown = locked ? Boolean(appState.rateUnknown) : document.getElementById('s1-rate-unknown').checked;
+      const rateVal = locked ? appState.rate : Number(document.getElementById('s1-rate').value);
+      const roommates = getSelectedRoommates();
+      const cycleStartDate = document.getElementById('s1-cycle-date').value || todayIso();
+
+      if (!rateUnknown && (isNaN(rateVal) || rateVal <= 0)) {
+        showAlert('s1-error', 'Enter a valid rate per unit or tick "I don\'t know my rate yet".', 'alert-err');
+        return;
+      }
+
+      const next = Object.assign({}, appState || defaultState(), {
+        roomName,
+        rate: rateUnknown ? null : rateVal,
+        rateUnknown,
+        roommates,
+        cycleStartDate,
+        customDays: syncCustomDaysLength(roommates, appState && appState.customDays)
+      });
+
+      if (!saveState(next)) return;
+
+      const capCard = document.getElementById('s1-start-capture-card');
+      capCard.style.display = 'block';
+      capCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function saveStartMeter() {
+      hideAlert('s1-cap-error');
+
+      const photo = pendingStartPhoto || (appState.startPhoto ? {
+        dataUrl: appState.startPhoto,
+        timestamp: appState.startTimestamp
+      } : null);
+
+      if (!photo) {
+        showAlert('s1-cap-error', 'Take or select the start meter photo first.', 'alert-err');
+        return;
+      }
+
+      const raw = document.getElementById('s1-start-reading').value;
+      const check = validateMeterReading(raw, null, 5);
+      if (!check.ok) {
+        showAlert('s1-cap-error', check.message, 'alert-err');
+        return;
+      }
+
+      const next = Object.assign({}, appState, {
+        startReading: check.value,
+        startDigitsLength: check.digits.length,
+        startPhoto: photo.dataUrl,
+        startTimestamp: photo.timestamp
+      });
+
+      if (!saveState(next)) return;
+      showDashboard();
+    }
+
+    /* ============================================================
+       PHOTO COMPRESSION (keeps localStorage well under quota)
+       ============================================================ */
+    function handlePhotoSelected(kind, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        compressImage(ev.target.result, function (compressedDataUrl) {
+          const ts = new Date().toISOString();
+          if (kind === 'start') {
+            pendingStartPhoto = { dataUrl: compressedDataUrl, timestamp: ts };
+            showPhotoPreview('start', compressedDataUrl, ts);
+            hideAlert('s1-cap-error');
+          } else {
+            pendingEndPhoto = { dataUrl: compressedDataUrl, timestamp: ts };
+            showPhotoPreview('end', compressedDataUrl, ts);
+            hideAlert('s3-error');
+          }
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function compressImage(dataUrl, callback) {
+      const img = new Image();
+      img.onload = function () {
+        const maxW = 540;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          callback(canvas.toDataURL('image/jpeg', 0.65));
+        } catch (e) {
+          callback(dataUrl);
+        }
+      };
+      img.onerror = function () { callback(dataUrl); };
+      img.src = dataUrl;
+    }
+
+    function showPhotoPreview(kind, dataUrl, isoTs) {
+      const prefix = kind === 'start' ? 's1-start' : 's3-end';
+      document.getElementById(prefix + '-preview-img').src = dataUrl;
+      document.getElementById(prefix + '-preview-ts').textContent = 'Captured: ' + formatDateTime(isoTs);
+      document.getElementById(prefix + '-preview-box').classList.add('show');
+    }
+
+    function resetPhotoPreview(kind) {
+      const prefix = kind === 'start' ? 's1-start' : 's3-end';
+      document.getElementById(prefix + '-preview-box').classList.remove('show');
+      document.getElementById(prefix + '-preview-img').removeAttribute('src');
+      document.getElementById(prefix + '-preview-ts').textContent = '';
+    }
+
+    /* ============================================================
+       SCREEN 2 · ROOM DASHBOARD
+       ============================================================ */
+    function showDashboard() {
+      if (!appState || !appState.startPhoto || appState.startReading === null) {
+        renderScreen1();
+        showScreen('screen-1');
+        return;
+      }
+
+      document.getElementById('s2-room-title').textContent = appState.roomName || 'Room 204';
+      document.getElementById('s2-cycle-label').textContent = formatShortDate(appState.cycleStartDate);
+      document.getElementById('s2-rate-label').textContent = appState.rateUnknown
+        ? 'Not set yet (comparing ₹8–₹10)'
+        : '₹' + formatNum(appState.rate) + ' per unit';
+      document.getElementById('s2-rm-label').textContent = String(appState.roommates || 1);
+      document.getElementById('s2-start-reading').textContent = formatNumber(appState.startReading);
+
+      const badge = document.getElementById('s2-photo-badge');
+      badge.textContent = 'Photo verified · ' + formatDateTime(appState.startTimestamp);
+
+      const thumbWrap = document.getElementById('s2-thumb-wrap');
+      if (appState.startPhoto) {
+        thumbWrap.style.display = 'flex';
+        document.getElementById('s2-thumb-img').src = appState.startPhoto;
+        document.getElementById('s2-thumb-meta').textContent =
+          'Start meter saved on ' + formatDateTime(appState.startTimestamp);
+      } else {
+        thumbWrap.style.display = 'none';
+      }
+
+      const hasEnd = Boolean(appState.endPhoto && appState.endReading !== null && appState.endReading !== undefined);
+      document.getElementById('s2-view-summary-btn').style.display = hasEnd ? 'inline-flex' : 'none';
+
+      showScreen('screen-2');
+    }
+
+    /* ============================================================
+       SCREEN 3 · METER CAPTURE (END METER READING)
+       ============================================================ */
+    function openEndCapture() {
+      hideAlert('s3-error');
+      document.getElementById('s3-end-reading').value =
+        (appState.endReading !== null && appState.endReading !== undefined) ? String(appState.endReading) : '';
+
+      if (appState.endPhoto) {
+        pendingEndPhoto = { dataUrl: appState.endPhoto, timestamp: appState.endTimestamp };
+        showPhotoPreview('end', pendingEndPhoto.dataUrl, pendingEndPhoto.timestamp);
+      } else {
+        pendingEndPhoto = null;
+        resetPhotoPreview('end');
+      }
+      showScreen('screen-3');
+    }
+
+    function onEndReadingTyping() {
+      const raw = document.getElementById('s3-end-reading').value;
+      if (!raw.trim()) {
+        hideAlert('s3-error');
+        return;
+      }
+      const check = validateMeterReading(raw, null, appState.startDigitsLength || 5);
+      if (!check.ok && check.reason === 'decimal') {
+        showAlert('s3-error', check.message, 'alert-err');
+      } else {
+        hideAlert('s3-error');
+      }
+    }
+
+    function handleVerifyAndCalculate() {
+      hideAlert('s3-error');
+
+      const photo = pendingEndPhoto || (appState.endPhoto ? {
+        dataUrl: appState.endPhoto,
+        timestamp: appState.endTimestamp
+      } : null);
+
+      if (!photo) {
+        showAlert('s3-error', 'Take the end meter photo before calculating.', 'alert-err');
+        return;
+      }
+
+      const raw = document.getElementById('s3-end-reading').value;
+      const check = validateMeterReading(
+        raw,
+        appState.startReading,
+        appState.startDigitsLength || String(appState.startReading).length
+      );
+
+      if (!check.ok) {
+        showAlert('s3-error', check.message, 'alert-err');
+        return;
+      }
+
+      const next = Object.assign({}, appState, {
+        endReading: check.value,
+        endPhoto: photo.dataUrl,
+        endTimestamp: photo.timestamp
+      });
+
+      if (!saveState(next)) return;
+      openSummary();
+    }
+
+    /* ============================================================
+       SCREEN 4 · BILL SUMMARY
+       ============================================================ */
+    function openSummary() {
+      if (!appState || appState.endReading === null || appState.endReading === undefined) {
+        openEndCapture();
+        return;
+      }
+      renderSummary();
+      showScreen('screen-4');
+    }
+
+    function renderSummary() {
+      const units = appState.endReading - appState.startReading;
+      document.getElementById('s4-units').textContent = formatNumber(units) + ' units';
+      document.getElementById('s4-range').textContent =
+        formatNumber(appState.startReading) + ' to ' + formatNumber(appState.endReading);
+
+      const demandInput = document.getElementById('s4-demand');
+      demandInput.value = appState.ownerDemand !== undefined && appState.ownerDemand !== null ? appState.ownerDemand : '';
+
+      const fairRow = document.getElementById('s4-fair-row');
+      const unknownCard = document.getElementById('s4-unknown-card');
+
+      if (appState.rateUnknown) {
+        fairRow.style.display = 'none';
+        unknownCard.style.display = 'block';
+        const compRates = [8, 9, 10];
+        document.getElementById('s4-unknown-rows').innerHTML = compRates.map(r => {
+          const calc = calculateUnitsAndFairTotal(appState.startReading, appState.endReading, r);
+          return `
+            <div class="comp-row">
+              <span>&#8377;${r} per unit</span>
+              <strong>${formatRupeesFromPaise(calc.fairPaise)}</strong>
+            </div>
+          `;
+        }).join('');
+      } else {
+        fairRow.style.display = 'flex';
+        unknownCard.style.display = 'none';
+        const calc = calculateUnitsAndFairTotal(appState.startReading, appState.endReading, appState.rate);
+        document.getElementById('s4-fair-total').textContent =
+          formatRupeesFromPaise(calc.fairPaise) + ' (' + units + ' × ₹' + formatNum(appState.rate) + ')';
+      }
+
+      renderGap();
+      renderSplit();
+    }
+
+    function onDemandInput() {
+      const next = Object.assign({}, appState, {
+        ownerDemand: document.getElementById('s4-demand').value
+      });
+      saveState(next);
+      renderGap();
+    }
+
+    function renderGap() {
+      const gapEl = document.getElementById('s4-gap-alert');
+      const rawDemand = String(appState.ownerDemand || '').trim();
+      if (!rawDemand || isNaN(Number(rawDemand))) {
+        gapEl.className = 'alert';
+        gapEl.textContent = '';
+        return;
+      }
+
+      if (appState.rateUnknown) {
+        const calc9 = calculateUnitsAndFairTotal(appState.startReading, appState.endReading, 9);
+        const gap9 = calculateGap(Number(rawDemand), calc9.fairPaise);
+        gapEl.className = 'alert show ' + (gap9.flagged ? 'alert-warn' : 'alert-ok');
+        gapEl.textContent = 'At ₹9 comparison: ' + gap9.text;
+        return;
+      }
+
+      const calc = calculateUnitsAndFairTotal(appState.startReading, appState.endReading, appState.rate);
+      const gap = calculateGap(Number(rawDemand), calc.fairPaise);
+      gapEl.className = 'alert show ' + (gap.flagged ? 'alert-warn' : 'alert-ok');
+      gapEl.textContent = gap.text;
+    }
+
+    function setSplitMode(mode) {
+      const next = Object.assign({}, appState, {
+        splitMode: mode,
+        customDays: syncCustomDaysLength(appState.roommates || 1, appState.customDays)
+      });
+      saveState(next);
+      renderSplit();
+    }
+
+    function getActiveTotalPaiseForSplit() {
+      const rateForSplit = appState.rateUnknown ? 9 : appState.rate;
+      return calculateUnitsAndFairTotal(appState.startReading, appState.endReading, rateForSplit).fairPaise;
+    }
+
+    function renderSplit() {
+      const mode = appState.splitMode || 'equal';
+      document.getElementById('s4-split-equal-btn').classList.toggle('active', mode === 'equal');
+      document.getElementById('s4-split-custom-btn').classList.toggle('active', mode === 'custom');
+
+      const rmCount = Math.max(1, parseInt(appState.roommates, 10) || 1);
+      const totalPaise = getActiveTotalPaiseForSplit();
+      const body = document.getElementById('s4-split-body');
+      const prefixNote = appState.rateUnknown
+        ? '<p class="hint" style="margin-top:0;">Previewed at ₹9 per unit estimate.</p>'
+        : '';
+
+      if (mode === 'equal') {
+        const shares = calculateEqualSplitPaise(totalPaise, rmCount);
+        body.innerHTML = prefixNote + shares.map((paise, idx) => `
+          <div class="split-row">
+            <span>Roommate ${idx + 1}</span>
+            <strong>${formatRupeesFromPaise(paise)}</strong>
+          </div>
+        `).join('');
+      } else {
+        const days = syncCustomDaysLength(rmCount, appState.customDays);
+        const shares = calculateCustomDaysSplitPaise(totalPaise, days);
+        body.innerHTML = prefixNote + shares.map((paise, idx) => `
+          <div class="custom-day-row">
+            <span>Roommate ${idx + 1} days</span>
+            <input type="number" min="0" max="31" value="${days[idx]}" oninput="updateCustomDay(${idx}, this.value)" />
+            <strong id="s4-custom-share-${idx}">${formatRupeesFromPaise(paise)}</strong>
+          </div>
+        `).join('');
+      }
+    }
+
+    function updateCustomDay(idx, val) {
+      const days = syncCustomDaysLength(appState.roommates || 1, appState.customDays);
+      days[idx] = Math.max(0, Number(val) || 0);
+      const next = Object.assign({}, appState, { customDays: days });
+      saveState(next);
+
+      const totalPaise = getActiveTotalPaiseForSplit();
+      const shares = calculateCustomDaysSplitPaise(totalPaise, days);
+      shares.forEach((paise, i) => {
+        const el = document.getElementById('s4-custom-share-' + i);
+        if (el) el.textContent = formatRupeesFromPaise(paise);
+      });
+    }
+
+    /* ============================================================
+       SCREEN 5 · PROOF CARD
+       ============================================================ */
+    function openProofCard() {
+      if (!appState || !appState.startPhoto || !appState.endPhoto) {
+        showDashboard();
+        return;
+      }
+
+      hideAlert('s5-share-status');
+      hideAlert('s5-copy-status');
+
+      const roomName = appState.roomName || 'Room 204';
+      const monthName = formatMonthYear(appState.cycleStartDate);
+      document.getElementById('s5-card-title').textContent = roomName + ' · ' + monthName + ' bill';
+
+      document.getElementById('s5-start-img').src = appState.startPhoto;
+      document.getElementById('s5-start-cap').textContent =
+        'Start: ' + formatDateTime(appState.startTimestamp) + ' (' + formatNumber(appState.startReading) + ')';
+
+      document.getElementById('s5-end-img').src = appState.endPhoto;
+      document.getElementById('s5-end-cap').textContent =
+        'End: ' + formatDateTime(appState.endTimestamp) + ' (' + formatNumber(appState.endReading) + ')';
+
+      const units = appState.endReading - appState.startReading;
+      const rateForCalc = appState.rateUnknown ? 9 : appState.rate;
+      const calc = calculateUnitsAndFairTotal(appState.startReading, appState.endReading, rateForCalc);
+      const rmCount = Math.max(1, parseInt(appState.roommates, 10) || 1);
+
+      const mathsLine = appState.rateUnknown
+        ? formatNumber(units) + ' units (estimate at ₹9 = ' + formatRupeesFromPaise(calc.fairPaise) + ')'
+        : formatNumber(units) + ' units × ₹' + formatNum(appState.rate) + ' = ' + formatRupeesFromPaise(calc.fairPaise);
+
+      document.getElementById('s5-maths-line').textContent = mathsLine;
+
+      let sharesLine = '';
+      if ((appState.splitMode || 'equal') === 'equal') {
+        const shares = calculateEqualSplitPaise(calc.fairPaise, rmCount);
+        const allSame = shares.every(s => s === shares[0]);
+        sharesLine = allSame
+          ? 'Equal split, ' + rmCount + ' roommates: ' + formatRupeesFromPaise(shares[0]) + ' each'
+          : 'Equal split (' + rmCount + '): ' + shares.map((s, i) => 'R' + (i + 1) + ' ' + formatRupeesFromPaise(s)).join(', ');
+      } else {
+        const days = syncCustomDaysLength(rmCount, appState.customDays);
+        const shares = calculateCustomDaysSplitPaise(calc.fairPaise, days);
+        sharesLine = 'Custom split: ' + shares.map((s, i) => 'R' + (i + 1) + ' (' + days[i] + 'd) ' + formatRupeesFromPaise(s)).join(', ');
+      }
+      document.getElementById('s5-shares-line').textContent = sharesLine;
+
+      const rateText = appState.rateUnknown ? '@ ₹9 estimate' : '@ ₹' + formatNum(appState.rate);
+      document.getElementById('s5-message').value = buildNeutralProofMessage(
+        roomName,
+        monthName,
+        formatNumber(units),
+        rateText,
+        formatRupeesFromPaise(calc.fairPaise),
+        sharesLine
+      );
+
+      showScreen('screen-5');
+    }
+
+    function renderProofCardCanvas(callback) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 640;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(document.getElementById('s5-card-title').textContent, 42, 68);
+
+      const startImg = new Image();
+      const endImg = new Image();
+      let loaded = 0;
+
+      function onBothReady() {
+        loaded++;
+        if (loaded < 2) return;
+
+        // Draw photo boxes
+        drawPhotoBox(ctx, startImg, 42, 95, 392, 260, document.getElementById('s5-start-cap').textContent);
+        drawPhotoBox(ctx, endImg, 466, 95, 392, 260, document.getElementById('s5-end-cap').textContent);
+
+        // Draw maths & shares lines
+        ctx.fillStyle = '#f0f3f7';
+        ctx.fillRect(42, 420, 816, 56);
+        ctx.fillRect(42, 490, 816, 56);
+
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(document.getElementById('s5-maths-line').textContent, 58, 456);
+
+        ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(document.getElementById('s5-shares-line').textContent, 58, 525);
+
+        ctx.fillStyle = '#52606d';
+        ctx.font = '16px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('Shared meter reading log · PG Meter & Bill Verifier', 42, 590);
+
+        canvas.toBlob(function (blob) {
+          callback(blob, canvas.toDataURL('image/png'));
+        }, 'image/png');
+      }
+
+      startImg.onload = onBothReady;
+      startImg.onerror = onBothReady;
+      endImg.onload = onBothReady;
+      endImg.onerror = onBothReady;
+      startImg.src = appState.startPhoto;
+      endImg.src = appState.endPhoto;
+    }
+
+    function drawPhotoBox(ctx, img, x, y, w, h, caption) {
+      ctx.fillStyle = '#f0f3f7';
+      ctx.fillRect(x, y, w, h + 44);
+      ctx.strokeStyle = '#d5dce4';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h + 44);
+
+      if (img.width && img.height) {
+        const scale = Math.min(w / img.width, h / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      }
+
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(caption.slice(0, 44), x + 10, y + h + 28);
+    }
+
+    function shareProofCard() {
+      hideAlert('s5-share-status');
+      const message = document.getElementById('s5-message').value;
+
+      renderProofCardCanvas(async function (blob, dataUrl) {
+        if (blob && navigator.share) {
+          try {
+            const file = new File([blob], 'pg-electricity-proof-card.png', { type: 'image/png' });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: document.getElementById('s5-card-title').textContent,
+                text: message,
+                files: [file]
+              });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        // Fallback (T16): download image + show clear message
+        showAlert('s5-share-status', 'Share is not supported here: download the card as an image.', 'alert-warn');
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = 'pg-electricity-proof-card.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+    }
+
+    async function copyProofMessage() {
+      hideAlert('s5-copy-status');
+      const text = document.getElementById('s5-message').value;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.getElementById('s5-message');
+          ta.select();
+          document.execCommand('copy');
+        }
+        showAlert('s5-copy-status', 'Message copied.', 'alert-ok');
+      } catch (e) {
+        showAlert('s5-copy-status', 'Select the message text and copy it manually.', 'alert-ok');
+      }
+    }
+
+    /* ============================================================
+       FORMATTERS & UI UTILITIES
+       ============================================================ */
+    function showAlert(id, msg, cls) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'alert show ' + (cls || 'alert-err');
+      el.textContent = msg;
+    }
+
+    function hideAlert(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('show');
+      el.textContent = '';
+    }
+
+    function todayIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function formatNumber(n) {
+      return Number(n).toLocaleString('en-IN');
+    }
+
+    function formatNum(n) {
+      const num = Number(n);
+      return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100);
+    }
+
+    function formatRupeesFromPaise(paise) {
+      const negative = paise < 0;
+      const abs = Math.abs(paise);
+      const whole = Math.floor(abs / 100);
+      const rem = abs % 100;
+      const formattedWhole = whole.toLocaleString('en-IN');
+      const result = rem === 0
+        ? '₹' + formattedWhole
+        : '₹' + formattedWhole + '.' + String(rem).padStart(2, '0');
+      return negative ? '-' + result : result;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '--';
+      const p = iso.split('-');
+      if (p.length !== 3) return iso;
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    }
+
+    function formatMonthYear(iso) {
+      if (!iso) return 'Current';
+      const p = iso.split('-');
+      if (p.length !== 3) return iso;
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    }
+
+    function formatDateTime(isoTs) {
+      if (!isoTs) return '--';
+      const d = new Date(isoTs);
+      if (isNaN(d.getTime())) return isoTs;
+      const datePart = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      const timePart = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      return datePart + ', ' + timePart;
+    }
+
+    /* ============================================================
+       INIT
+       ============================================================ */
+    if (!appState || !appState.startPhoto || appState.startReading === null || appState.startReading === undefined) {
+      renderScreen1();
+      showScreen('screen-1');
+    } else {
+      showDashboard();
+    }
+  </script>
+</body>
+</html>
