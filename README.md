@@ -15,6 +15,9 @@ python3 -m http.server 8765
 ```
 Open `http://localhost:8765/index.html` in your browser (or mobile emulator at `360px` / `390px`).
 
+## Live Deployment
+- **Live URL:** https://pg-meter-verifier-arksomaya114196.vercel.app
+
 ## Deploy to a Free Live Link
 - **Netlify Drop:** Drag and drop the `pg-electricity-mvp` folder onto `https://app.netlify.com/drop`
 - **Vercel / Firebase Hosting / GitHub Pages:** Deploy `pg-electricity-mvp/` as a static site (no build step needed)
