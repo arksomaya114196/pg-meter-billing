@@ -1564,10 +1564,30 @@
       showScreen('screen-5');
     }
 
+    function drawWrappedCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const words = String(text || '').split(' ');
+      const lines = [];
+      let current = '';
+      for (let i = 0; i < words.length; i++) {
+        const test = current ? current + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width > maxWidth && current && lines.length < maxLines - 1) {
+          lines.push(current);
+          current = words[i];
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      for (let i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], x, y + i * lineHeight, maxWidth);
+      }
+      return lines.length;
+    }
+
     function renderProofCardCanvas(callback) {
       const canvas = document.createElement('canvas');
       canvas.width = 900;
-      canvas.height = 640;
+      canvas.height = 670;
       const ctx = canvas.getContext('2d');
 
       ctx.fillStyle = '#ffffff';
@@ -1593,21 +1613,21 @@
         drawPhotoBox(ctx, startImg, 42, 95, 392, 260, document.getElementById('s5-start-cap').textContent);
         drawPhotoBox(ctx, endImg, 466, 95, 392, 260, document.getElementById('s5-end-cap').textContent);
 
-        // Draw maths & shares lines
+        // Draw maths & shares lines (wrapped for 4+ roommates)
         ctx.fillStyle = '#f0f3f7';
         ctx.fillRect(42, 420, 816, 56);
-        ctx.fillRect(42, 490, 816, 56);
+        ctx.fillRect(42, 490, 816, 86);
 
         ctx.fillStyle = '#111827';
         ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(document.getElementById('s5-maths-line').textContent, 58, 456);
+        drawWrappedCanvasText(ctx, document.getElementById('s5-maths-line').textContent, 58, 455, 784, 24, 1);
 
-        ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(document.getElementById('s5-shares-line').textContent, 58, 525);
+        ctx.font = '600 19px -apple-system, BlinkMacSystemFont, sans-serif';
+        drawWrappedCanvasText(ctx, document.getElementById('s5-shares-line').textContent, 58, 522, 784, 26, 2);
 
         ctx.fillStyle = '#52606d';
         ctx.font = '16px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText('Shared meter reading log · PG Meter & Bill Verifier', 42, 590);
+        ctx.fillText('Shared meter reading log · PG Meter & Bill Verifier', 42, 622);
 
         canvas.toBlob(function (blob) {
           callback(blob, canvas.toDataURL('image/png'));
